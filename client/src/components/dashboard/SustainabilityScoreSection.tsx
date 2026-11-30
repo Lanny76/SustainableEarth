@@ -6,11 +6,7 @@ type ScoreCardProps = {
   title: string;
   score: number | string;
   unit?: string;
-  trend?: {
-    value: number;
-    isPositive: boolean;
-  };
-  percentage: number;
+  percentage?: number;
   info?: string;
   icon: React.ReactNode;
   color: string;
@@ -20,7 +16,6 @@ const ScoreCard = ({
   title,
   score,
   unit,
-  trend,
   percentage,
   info,
   icon,
@@ -34,26 +29,18 @@ const ScoreCard = ({
     <div className="flex items-end">
       <div className={`text-3xl font-bold font-heading ${color}`}>{score}</div>
       {unit && <div className="text-xs font-medium ml-2 mb-1.5">{unit}</div>}
-      {trend && (
-        <div className={`text-xs ${trend.isPositive ? 'text-success' : 'text-danger'} font-medium ml-2 mb-1.5`}>
-          <i className={trend.isPositive ? 'ri-arrow-up-line' : 'ri-arrow-down-line'}></i> {Math.abs(trend.value)}%
-        </div>
-      )}
     </div>
-    <div className="mt-3 eco-score">
-      <div 
-        className={`eco-score-fill ${
-          title === "Water Usage" ? color : "bg-green-500"
-        }`} 
-        style={{ width: `${percentage}%` }}
-      ></div>
-    </div>
+    {percentage !== undefined && (
+      <div className="mt-3 eco-score">
+        <div className="eco-score-fill bg-green-500" style={{ width: `${percentage}%` }} />
+      </div>
+    )}
     {info && <div className="mt-2 text-xs text-neutral-600">{info}</div>}
   </div>
 );
 
 export default function SustainabilityScoreSection() {
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error } = useQuery<{ overallScore: number; carbonFootprint: number; sustainablePurchases: number; waterUsage: number }>({
     queryKey: ['/api/sustainability-score'],
   });
 
@@ -84,7 +71,7 @@ export default function SustainabilityScoreSection() {
           <Leaf className="w-12 h-12 mx-auto text-neutral-300 mb-3" />
           <h3 className="text-lg font-medium text-neutral-700 mb-2">No sustainability data yet</h3>
           <p className="text-neutral-500 max-w-md mx-auto">
-            Upload your first transaction data using the CSV uploader below to start tracking your sustainability metrics.
+            Upload your first transaction data using the CSV uploader above to start tracking your sustainability metrics.
           </p>
         </div>
       </div>
@@ -100,20 +87,18 @@ export default function SustainabilityScoreSection() {
         <ScoreCard
           title="Overall Eco-Score"
           score={data.overallScore}
-          trend={{ value: 4, isPositive: true }}
           percentage={data.overallScore}
-          info="Good - Top 25% of users"
+          info="Illustrative score out of 100"
           icon={<Leaf className="text-7xl text-green-500 absolute -top-2 -right-2" />}
           color="text-green-600"
         />
         
         {/* Carbon Footprint Card */}
         <ScoreCard
-          title="Carbon Footprint"
+          title="Estimated Carbon Footprint"
           score={data.carbonFootprint}
           unit="kg CO₂"
-          percentage={65}
-          info="12% below average"
+          info="Estimated from transaction categories"
           icon={<Footprints className="text-7xl text-green-500 absolute -top-2 -right-2" />}
           color="text-green-600"
         />
@@ -131,11 +116,10 @@ export default function SustainabilityScoreSection() {
         
         {/* Water Usage Card */}
         <ScoreCard
-          title="Water Usage"
+          title="Estimated Water Usage"
           score={data.waterUsage}
           unit="kL"
-          percentage={45}
-          info="Good - 20% below average"
+          info="Estimated from transaction categories"
           icon={<Droplets className="text-7xl text-green-500 absolute -top-2 -right-2" />}
           color="text-green-600"
         />

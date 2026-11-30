@@ -4,18 +4,20 @@ import {
   useMutation,
   UseMutationResult,
 } from "@tanstack/react-query";
-import { User } from "@shared/schema";
+import type { User } from "@shared/schema";
 import { apiRequest, queryClient } from "../lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
 
+type SafeUser = Omit<User, "password">;
+
 type AuthContextType = {
-  user: User | null;
+  user: SafeUser | null;
   isLoading: boolean;
   error: Error | null;
-  loginMutation: UseMutationResult<User, Error, LoginData>;
+  loginMutation: UseMutationResult<SafeUser, Error, LoginData>;
   logoutMutation: UseMutationResult<void, Error, void>;
-  registerMutation: UseMutationResult<User, Error, RegisterData>;
+  registerMutation: UseMutationResult<SafeUser, Error, RegisterData>;
 };
 
 type LoginData = {
@@ -39,7 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     data: user,
     error,
     isLoading,
-  } = useQuery<User | null, Error>({
+  } = useQuery<SafeUser | null, Error>({
     queryKey: ["/api/user"],
     queryFn: async () => {
       try {
@@ -52,11 +54,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return null;
       }
     },
-    initialData: null
+    staleTime: 0
   });
 
   const loginMutation = useMutation({
-    mutationFn: async (credentials: LoginData): Promise<User> => {
+    mutationFn: async (credentials: LoginData): Promise<SafeUser> => {
       const res = await apiRequest("POST", "/api/login", credentials);
       if (!res.ok) {
         const error = await res.json();
@@ -64,7 +66,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       return await res.json();
     },
-    onSuccess: (user: User) => {
+    onSuccess: async (user: SafeUser) => {
+      await queryClient.cancelQueries();
+      queryClient.removeQueries({ predicate: query => query.queryKey[0] !== "/api/user" });
       queryClient.setQueryData(["/api/user"], user);
       toast({
         title: "Success",
@@ -82,7 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   const registerMutation = useMutation({
-    mutationFn: async (userData: RegisterData): Promise<User> => {
+    mutationFn: async (userData: RegisterData): Promise<SafeUser> => {
       const res = await apiRequest("POST", "/api/register", userData);
       if (!res.ok) {
         const error = await res.json();
@@ -90,7 +94,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       return await res.json();
     },
-    onSuccess: (user: User) => {
+    onSuccess: async (user: SafeUser) => {
+      await queryClient.cancelQueries();
+      queryClient.removeQueries({ predicate: query => query.queryKey[0] !== "/api/user" });
       queryClient.setQueryData(["/api/user"], user);
       toast({
         title: "Success",
@@ -111,10 +117,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     mutationFn: async (): Promise<void> => {
       await apiRequest("POST", "/api/logout");
     },
-    onSuccess: () => {
+    onSuccess: async () => {
+      await queryClient.cancelQueries();
+      queryClient.removeQueries({ predicate: query => query.queryKey[0] !== "/api/user" });
       queryClient.setQueryData(["/api/user"], null);
-      // Invalidate all cache to ensure no data from previous user is shown
-      queryClient.invalidateQueries();
       toast({
         title: "Success",
         description: "Logged out successfully",
@@ -133,7 +139,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return (
     <AuthContext.Provider
       value={{
-        user,
+        user: user ?? null,
         isLoading,
         error,
         loginMutation,

@@ -17,7 +17,7 @@ export default function Rewards() {
   const [activeTab, setActiveTab] = React.useState('all');
 
   // Fetch rewards
-  const { data: rewards, isLoading, error } = useQuery({
+  const { data: rewards, isLoading, error } = useQuery<Array<{ id: number; month: string; year: number; amount: number; ecoScore: number; redeemed: boolean; invested: boolean; date: string }>>({
     queryKey: ['/api/cashback-rewards'],
     queryFn: async () => {
       const response = await fetch('/api/cashback-rewards');
@@ -27,7 +27,7 @@ export default function Rewards() {
   });
 
   // Fetch unredeemed total
-  const { data: cashbackTotal } = useQuery({
+  const { data: cashbackTotal } = useQuery<{ total: number }>({
     queryKey: ['/api/cashback-total'],
     queryFn: async () => {
       const response = await fetch('/api/cashback-total');

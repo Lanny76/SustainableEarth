@@ -117,10 +117,6 @@ export default function SustainabilityTrendsSection() {
     };
   }, [data]);
   
-  // Log the data to the console for debugging
-  useEffect(() => {
-    console.log("Sustainability trend data:", data);
-  }, [data]);
   
   // Display loading state
   if (isLoading) {
@@ -202,6 +198,7 @@ export default function SustainabilityTrendsSection() {
         </div>
       </div>
       
+      <p className="mb-4 text-sm text-neutral-600">Illustrative trend only: earlier points are simulated from the latest score. The time-range controls do not filter actual historical data.</p>
       {!hasData ? (
         <div className="h-64 flex items-center justify-center">
           <div className="text-center p-6">
@@ -273,17 +270,17 @@ export default function SustainabilityTrendsSection() {
           <p className="text-lg font-semibold text-primary">{metrics.avgEcoScore}</p>
         </div>
         <div className="text-center">
-          <p className="text-xs text-neutral-600">Improvement</p>
+          <p className="text-xs text-neutral-600">Simulated change</p>
           <p className={`text-lg font-semibold ${metrics.improvement >= 0 ? 'text-success' : 'text-danger'}`}>
             {metrics.improvement >= 0 ? '+' : ''}{metrics.improvement}%
           </p>
         </div>
         <div className="text-center">
-          <p className="text-xs text-neutral-600">Carbon Saved</p>
+          <p className="text-xs text-neutral-600">Illustrative carbon difference</p>
           <p className="text-lg font-semibold text-secondary">{metrics.carbonSaved}kg</p>
         </div>
         <div className="text-center">
-          <p className="text-xs text-neutral-600">Water Saved</p>
+          <p className="text-xs text-neutral-600">Illustrative water difference</p>
           <p className="text-lg font-semibold text-primary-light">{metrics.waterSaved}kL</p>
         </div>
       </div>

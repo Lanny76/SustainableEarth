@@ -1,3 +1,4 @@
+import { Leaf, Car, ShoppingBag, ShoppingBasket } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,8 +12,19 @@ interface Recommendation {
   category: string;
 }
 
+const categoryIcons: Record<string, typeof Leaf> = {
+  Transportation: Car,
+  Shopping: ShoppingBag,
+  Groceries: ShoppingBasket,
+};
+
+function RecommendationIcon({ category }: { category: string }) {
+  const Icon = categoryIcons[category] ?? Leaf;
+  return <Icon className="h-5 w-5 text-primary" aria-hidden="true" />;
+}
+
 export default function RecommendationsSection() {
-  const { data: recommendations, isLoading } = useQuery({
+  const { data: recommendations, isLoading } = useQuery<Recommendation[]>({
     queryKey: ['/api/recommendations'],
   });
 
@@ -57,8 +69,8 @@ export default function RecommendationsSection() {
           <div key={recommendation.id} className="card bg-white rounded-xl shadow-sm border border-neutral-200 overflow-hidden">
             <div className="p-4">
               <div className="flex items-start">
-                <div className="flex-shrink-0 bg-primary bg-opacity-10 p-2 rounded-lg">
-                  <i className={`${recommendation.icon} text-xl text-primary`}></i>
+                <div className="flex-shrink-0 bg-primary/10 p-2 rounded-lg">
+                  <RecommendationIcon category={recommendation.category} />
                 </div>
                 <div className="ml-3">
                   <h3 className="text-md font-semibold text-neutral-800 mb-1">{recommendation.title}</h3>

@@ -8,23 +8,14 @@ import {
   insertCashbackRewardSchema,
   insertInvestmentProfileSchema,
   insertInvestmentSchema,
-  insertRiskAssessmentSchema,
-  insertGreenInvestmentSchema
+  insertRiskAssessmentSchema
 } from "@shared/schema";
 import { parseCSV, CSVParseError } from "./utils/csvParser";
 import { processTransactions } from "./utils/sustainabilityCalculator";
 import { ecoSearchHandler } from "./utils/ecoSearch";
 import plaidRouter from "./utils/plaidRoutes";
-import { ZodError } from "zod";
+import { z, ZodError } from "zod";
 import { setupAuth } from "./auth";
-import { 
-  initializeStockTracker, 
-  startStockTracker, 
-  buyStock,
-  getPortfolio,
-  getRoi
-} from "./utils/stockTracker";
-
 // Authentication middleware
 const isAuthenticated = (req: Request, res: Response, next: NextFunction) => {
   if (req.isAuthenticated()) {
@@ -40,7 +31,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // CSV Upload endpoint
   app.post("/api/upload-csv", isAuthenticated, async (req: Request, res: Response) => {
     try {
-      if (!req.body.csvData) {
+      if (typeof req.body.csvData !== "string" || !req.body.csvData.trim()) {
         return res.status(400).json({ message: "No CSV data provided" });
       }
       
@@ -64,7 +55,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const savedScore = await storage.createSustainabilityScore(sustainabilityScore);
       
       // Store category breakdowns
-      const savedBreakdowns = await storage.createCategoryBreakdowns(categoryBreakdowns);
+      await storage.replaceCategoryBreakdowns(userId, categoryBreakdowns);
       
       res.status(200).json({
         message: "CSV data processed successfully",
@@ -85,7 +76,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
-      console.error("Error processing CSV:", error);
+      console.error("Error processing CSV:");
       res.status(500).json({ message: "Failed to process CSV data" });
     }
   });
@@ -102,7 +93,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.status(200).json(score);
     } catch (error) {
-      console.error("Error fetching sustainability score:", error);
+      console.error("Error fetching sustainability score:");
       res.status(500).json({ message: "Failed to fetch sustainability score" });
     }
   });
@@ -112,20 +103,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user!.id;
       const timeRange = req.query.timeRange as string || 'Quarter'; // Month, Quarter, Year
-      
-      console.log(`Fetching sustainability trends for userId: ${userId}, timeRange: ${timeRange}`);
+
       
       // Get the latest score even if only one exists
       const latestScore = await storage.getLatestSustainabilityScore(userId);
       
       if (!latestScore) {
-        console.log("No sustainability score found for user, checking if there are transactions");
+
         
         // Get transactions to generate a score if needed
         const transactions = await storage.getTransactions(userId);
         
         if (!transactions || transactions.length === 0) {
-          console.log("No transactions found, returning empty data");
+
           return res.status(200).json([]); // Return empty array instead of 404
         }
         
@@ -154,8 +144,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           waterUsage: 5 + (100 - avgEcoScore) / 10,
           date: now
         });
-        
-        console.log("Created new sustainability score:", score);
+
         
         // Now use this score to generate trend data
         const scoreDate = new Date(score.date);
@@ -197,12 +186,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
             waterUsage: score.waterUsage
           }
         ];
-        
-        console.log("Generated trend data from new score:", trendData);
+
         return res.status(200).json(trendData);
       }
-      
-      console.log("Latest score found:", latestScore);
+
       
       // Create a date from latestScore.date (which might be a string or Date)
       const latestScoreDate = new Date(latestScore.date);
@@ -244,11 +231,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           waterUsage: latestScore.waterUsage
         }
       ];
-      
-      console.log("Generated trend data from existing score:", trendData);
+
       res.status(200).json(trendData);
     } catch (error) {
-      console.error("Error fetching sustainability trends:", error);
+      console.error("Error fetching sustainability trends:");
       res.status(500).json({ message: "Failed to fetch sustainability trends" });
     }
   });
@@ -277,7 +263,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.status(200).json(transactions);
     } catch (error) {
-      console.error("Error fetching transactions:", error);
+      console.error("Error fetching transactions:");
       res.status(500).json({ message: "Failed to fetch transactions" });
     }
   });
@@ -289,7 +275,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const breakdowns = await storage.getCategoryBreakdowns(userId);
       res.status(200).json(breakdowns);
     } catch (error) {
-      console.error("Error fetching category breakdowns:", error);
+      console.error("Error fetching category breakdowns:");
       res.status(500).json({ message: "Failed to fetch category breakdowns" });
     }
   });
@@ -301,7 +287,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const recommendations = await storage.getRecommendations(userId);
       res.status(200).json(recommendations);
     } catch (error) {
-      console.error("Error fetching recommendations:", error);
+      console.error("Error fetching recommendations:");
       res.status(500).json({ message: "Failed to fetch recommendations" });
     }
   });
@@ -316,7 +302,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const rewards = await storage.getCashbackRewards(userId);
       res.status(200).json(rewards);
     } catch (error) {
-      console.error("Error fetching cashback rewards:", error);
+      console.error("Error fetching cashback rewards:");
       res.status(500).json({ message: "Failed to fetch cashback rewards" });
     }
   });
@@ -377,7 +363,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.status(201).json(reward);
     } catch (error) {
-      console.error("Error calculating cashback:", error);
+      console.error("Error calculating cashback:");
       res.status(500).json({ message: "Failed to calculate cashback" });
     }
   });
@@ -404,7 +390,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const updatedReward = await storage.updateCashbackReward(rewardId, { redeemed: true });
       res.status(200).json(updatedReward);
     } catch (error) {
-      console.error("Error redeeming cashback:", error);
+      console.error("Error redeeming cashback:");
       res.status(500).json({ message: "Failed to redeem cashback" });
     }
   });
@@ -416,7 +402,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const total = await storage.getUnredeemedCashbackAmount(userId);
       res.status(200).json({ total });
     } catch (error) {
-      console.error("Error fetching total cashback:", error);
+      console.error("Error fetching total cashback:");
       res.status(500).json({ message: "Failed to fetch total cashback" });
     }
   });
@@ -451,7 +437,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (error instanceof ZodError) {
         return res.status(400).json({ message: `Validation error: ${error.message}` });
       }
-      console.error("Error creating risk assessment:", error);
+      console.error("Error creating risk assessment:");
       res.status(500).json({ message: "Failed to create risk assessment" });
     }
   });
@@ -468,7 +454,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.status(200).json(assessment);
     } catch (error) {
-      console.error("Error fetching risk assessment:", error);
+      console.error("Error fetching risk assessment:");
       res.status(500).json({ message: "Failed to fetch risk assessment" });
     }
   });
@@ -495,7 +481,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (error instanceof ZodError) {
         return res.status(400).json({ message: `Validation error: ${error.message}` });
       }
-      console.error("Error creating investment profile:", error);
+      console.error("Error creating investment profile:");
       res.status(500).json({ message: "Failed to create investment profile" });
     }
   });
@@ -512,7 +498,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.status(200).json(profile);
     } catch (error) {
-      console.error("Error fetching investment profile:", error);
+      console.error("Error fetching investment profile:");
       res.status(500).json({ message: "Failed to fetch investment profile" });
     }
   });
@@ -527,10 +513,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "No investment profile found" });
       }
       
-      const updatedProfile = await storage.updateInvestmentProfile(userId, req.body);
+      const parsed = z.object({ riskLevel: z.enum(["low", "medium", "high"]) }).strict().safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ message: "Only riskLevel can be updated" });
+      const updatedProfile = await storage.updateInvestmentProfile(userId, parsed.data);
       res.status(200).json(updatedProfile);
     } catch (error) {
-      console.error("Error updating investment profile:", error);
+      console.error("Error updating investment profile:");
       res.status(500).json({ message: "Failed to update investment profile" });
     }
   });
@@ -542,23 +530,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const investments = await storage.getGreenInvestments(riskLevel as string | undefined);
       res.status(200).json(investments);
     } catch (error) {
-      console.error("Error fetching green investments:", error);
+      console.error("Error fetching green investments:");
       res.status(500).json({ message: "Failed to fetch green investments" });
-    }
-  });
-
-  // Create green investment (for admin purposes)
-  app.post("/api/green-investments", isAuthenticated, async (req: Request, res: Response) => {
-    try {
-      const validatedData = insertGreenInvestmentSchema.parse(req.body);
-      const investment = await storage.createGreenInvestment(validatedData);
-      res.status(201).json(investment);
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return res.status(400).json({ message: `Validation error: ${error.message}` });
-      }
-      console.error("Error creating green investment:", error);
-      res.status(500).json({ message: "Failed to create green investment" });
     }
   });
 
@@ -590,7 +563,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (error instanceof ZodError) {
         return res.status(400).json({ message: `Validation error: ${error.message}` });
       }
-      console.error("Error creating investment:", error);
+      console.error("Error creating investment:");
       res.status(500).json({ message: "Failed to create investment" });
     }
   });
@@ -610,94 +583,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.status(200).json(investments);
     } catch (error) {
-      console.error("Error fetching investments:", error);
+      console.error("Error fetching investments:");
       res.status(500).json({ message: "Failed to fetch investments" });
     }
   });
 
-  // Get investment news and recommendations using Gemini API
-  app.get("/api/investment-news", isAuthenticated, async (req: Request, res: Response) => {
-    try {
-      const { riskLevel } = req.query;
-      
-      if (!process.env.GEMINI_API_KEY) {
-        return res.status(500).json({ message: "Gemini API key not configured" });
-      }
-      
-      const { GoogleGenerativeAI } = await import("@google/generative-ai");
-      const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-      const model = genAI.getGenerativeModel({ model: "gemini-1.5-pro" });
-      
-      // Generate sustainable investment recommendations based on risk level
-      const riskLevelParam = riskLevel || "medium";
-      const prompt = `Provide 3 current investment opportunities in sustainable or environmentally-friendly companies or green bonds that match a ${riskLevelParam} risk profile. For each, include: 
-      1. Name of company/fund/bond 
-      2. Environmental sector (e.g., renewable energy, conservation) 
-      3. Current price range 
-      4. Risk level (low, medium, high) 
-      5. Potential annual return percentage 
-      6. Brief explanation of environmental impact
-      7. Recent news or developments affecting this investment
-      
-      Format as JSON with the following structure:
-      {
-        "investments": [
-          {
-            "name": "",
-            "sector": "",
-            "priceRange": "",
-            "riskLevel": "",
-            "returnPercentage": "",
-            "environmentalImpact": "",
-            "recentNews": ""
-          }
-        ]
-      }`;
-      
-      const result = await model.generateContent(prompt);
-      const response = result.response;
-      const textResult = response.text();
-      
-      // Parse the JSON from the text response
-      const jsonMatch = textResult.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) {
-        return res.status(500).json({ message: "Failed to parse investment recommendations" });
-      }
-      
-      const investmentData = JSON.parse(jsonMatch[0]);
-      res.status(200).json(investmentData);
-    } catch (error) {
-      console.error("Error fetching investment news:", error);
-      res.status(500).json({ message: "Failed to fetch investment recommendations" });
-    }
-  });
-
-  // Register Plaid routes
+  // The separate Flask stock-tracker prototype is not mounted: it has shared portfolio state.
+  // Plaid is an authenticated, sandbox-only integration.
   app.use('/api/plaid', plaidRouter);
-
-  // Check for Plaid environment variables
-  if (!process.env.PLAID_CLIENT_ID || !process.env.PLAID_SECRET) {
-    console.warn("Warning: Plaid credentials not configured. Bank connection feature will not work properly.");
-  }
-
-  // Initialize and start the stock tracker
-  initializeStockTracker();
-  
-  // Stock tracker API routes
-  app.post('/api/stock/buy', isAuthenticated, buyStock);
-  app.get('/api/stock/portfolio', isAuthenticated, getPortfolio);
-  app.get('/api/stock/roi/:symbol', isAuthenticated, getRoi);
-  
-  // Register a route to trigger the stock tracker service start
-  app.post('/api/stock/start', isAuthenticated, async (req: Request, res: Response) => {
-    try {
-      await startStockTracker();
-      res.status(200).json({ message: 'Stock tracker service started' });
-    } catch (error) {
-      console.error('Error starting stock tracker:', error);
-      res.status(500).json({ message: 'Failed to start stock tracker service' });
-    }
-  });
 
   const httpServer = createServer(app);
   return httpServer;

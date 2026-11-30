@@ -121,9 +121,6 @@ export default function SpendingCategoryPieChart() {
     ecoScore: values.ecoScore
   })) || [];
   
-  // Log data to verify proportions
-  console.log("Pie chart data:", chartData);
-
   // Calculate average eco score from non-transfer categories
   const nonTransferData = data?.filter((category: CategoryBreakdown) => 
     !category.category.toLowerCase().includes('transfer')
@@ -203,15 +200,11 @@ export default function SpendingCategoryPieChart() {
               </PieChart>
             </ResponsiveContainer>
             
-            {/* Center text */}
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-              <div className="bg-white bg-opacity-80 rounded-full p-3 shadow-sm">
-                <span className="text-sm text-neutral-700 font-medium block">Total Impact</span>
-                <span className="text-2xl font-bold text-primary block">{avgEcoScore}/100</span>
-              </div>
-            </div>
           </div>
-          
+          <p className="mb-4 text-center text-sm text-neutral-700">
+            Average category eco-score: <strong>{avgEcoScore}/100</strong>
+          </p>
+
           {/* Collapsible Category Details Section */}
           <Collapsible 
             open={isOpen} 

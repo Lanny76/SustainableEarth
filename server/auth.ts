@@ -7,6 +7,9 @@ import { promisify } from "util";
 import { storage } from "./storage";
 import { User as SelectUser } from "@shared/schema";
 import MemoryStore from "memorystore";
+import { z } from "zod";
+
+const credentials = z.object({ username: z.string().trim().min(1).max(254), password: z.string().min(8).max(256), name: z.string().trim().max(120).optional() });
 
 declare global {
   namespace Express {
@@ -26,25 +29,32 @@ async function comparePasswords(supplied: string, stored: string) {
   const [hashed, salt] = stored.split(".");
   const hashedBuf = Buffer.from(hashed, "hex");
   const suppliedBuf = (await scryptAsync(supplied, salt, 64)) as Buffer;
-  return timingSafeEqual(hashedBuf, suppliedBuf);
+  return hashedBuf.length === suppliedBuf.length && timingSafeEqual(hashedBuf, suppliedBuf);
 }
 
 export function setupAuth(app: Express) {
   const MemSession = MemoryStore(session);
   
+  // A local demo may use an ephemeral secret; deployed sessions need explicit configuration.
+  const configuredSecret = process.env.SESSION_SECRET || undefined;
+  if (configuredSecret && configuredSecret.length < 32) throw new Error("SESSION_SECRET must contain at least 32 characters");
+  if (process.env.NODE_ENV === "production" && !configuredSecret) throw new Error("SESSION_SECRET is required in production");
   const sessionSettings: session.SessionOptions = {
-    secret: process.env.SESSION_SECRET || "eco-sustainability-secret-key",
+    secret: configuredSecret ?? randomBytes(32).toString("hex"),
     resave: false,
     saveUninitialized: false,
     store: new MemSession({
       checkPeriod: 86400000, // prune expired entries every 24h
     }),
     cookie: {
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 1 week
+      maxAge: 24 * 60 * 60 * 1000,
+      httpOnly: true,
+      sameSite: "strict",
+      secure: process.env.COOKIE_SECURE === "true",
     }
   };
 
-  app.set("trust proxy", 1);
+  // Do not trust arbitrary forwarded headers on a direct connection.
   app.use(session(sessionSettings));
   app.use(passport.initialize());
   app.use(passport.session());
@@ -52,7 +62,7 @@ export function setupAuth(app: Express) {
   passport.use(
     new LocalStrategy(async (username, password, done) => {
       try {
-        const user = await storage.getUserByUsername(username);
+        const user = await storage.getUserByUsername(username.trim());
         if (!user || !(await comparePasswords(password, user.password))) {
           return done(null, false);
         } else {
@@ -76,14 +86,17 @@ export function setupAuth(app: Express) {
 
   app.post("/api/register", async (req, res, next) => {
     try {
-      const existingUser = await storage.getUserByUsername(req.body.username);
+      const parsed = credentials.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ error: "Use a username and a password of 8–256 characters" });
+      const existingUser = await storage.getUserByUsername(parsed.data.username);
       if (existingUser) {
         return res.status(400).json({ error: "Username already exists" });
       }
 
       const user = await storage.createUser({
-        ...req.body,
-        password: await hashPassword(req.body.password),
+        username: parsed.data.username,
+        name: parsed.data.name,
+        password: await hashPassword(parsed.data.password),
       });
 
       req.login(user, (err) => {
@@ -98,6 +111,7 @@ export function setupAuth(app: Express) {
   });
 
   app.post("/api/login", (req, res, next) => {
+    if (!credentials.safeParse(req.body).success) return res.status(400).json({ error: "Invalid credentials" });
     passport.authenticate("local", (err: Error | null, user: SelectUser | false, info: any) => {
       if (err) return next(err);
       
@@ -117,7 +131,11 @@ export function setupAuth(app: Express) {
   app.post("/api/logout", (req, res, next) => {
     req.logout((err: Error | null) => {
       if (err) return next(err);
-      res.sendStatus(200);
+      req.session.destroy((destroyError) => {
+        if (destroyError) return next(destroyError);
+        res.clearCookie("connect.sid", { path: "/" });
+        res.sendStatus(200);
+      });
     });
   });
 

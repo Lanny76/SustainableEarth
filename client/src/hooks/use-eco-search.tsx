@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getQueryFn } from '@/lib/queryClient';
 
@@ -16,21 +16,13 @@ export function useEcoSearch() {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [debouncedQuery, setDebouncedQuery] = useState<string>('');
   
-  // Debounced search function to prevent too many API calls
-  const debounceSearch = (query: string) => {
-    setSearchQuery(query);
-    // Only search if query is not empty and at least 3 characters
-    if (query && query.length >= 3) {
-      // Clear any existing timeout
-      const timeoutId = setTimeout(() => {
-        setDebouncedQuery(query);
-      }, 500);
-      
-      return () => clearTimeout(timeoutId);
-    } else {
-      setDebouncedQuery('');
-    }
-  };
+  // Cancel the previous timer whenever the input changes.
+  useEffect(() => {
+    const query = searchQuery.trim();
+    if (query.length < 3) { setDebouncedQuery(""); return; }
+    const timer = setTimeout(() => setDebouncedQuery(query), 500);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   const search = useQuery<EcoSearchResult>({
     queryKey: [`/api/eco-search?query=${encodeURIComponent(debouncedQuery)}`],
@@ -42,7 +34,7 @@ export function useEcoSearch() {
 
   return {
     searchQuery,
-    setSearchQuery: debounceSearch,
+    setSearchQuery,
     isLoading: search.isLoading,
     isError: search.isError,
     error: search.error,

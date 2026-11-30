@@ -1,7 +1,7 @@
 import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { useMutation } from "@tanstack/react-query";
-import { Upload } from "lucide-react";
+import { Upload, FileUp } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
@@ -112,7 +112,7 @@ export default function DataUploadSection() {
         onDrop={handleDrop}
       >
         <div className="mx-auto flex justify-center">
-          <i className="ri-file-upload-line text-4xl text-neutral-400"></i>
+          <FileUp className="h-9 w-9 text-neutral-400" aria-hidden="true" />
         </div>
         <p className="mt-2 text-sm font-medium text-neutral-700">
           {uploadMutation.isPending ? 'Processing your data...' : 'Drag and drop your CSV file here'}

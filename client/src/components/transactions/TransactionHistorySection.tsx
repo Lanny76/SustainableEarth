@@ -29,10 +29,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 // Helper functions
 const getEcoScoreRating = (score: number) => {
-  if (score >= 80) return { label: "Excellent", color: "bg-success text-success" };
-  if (score >= 70) return { label: "Good", color: "bg-success text-success" };
-  if (score >= 60) return { label: "Fair", color: "bg-warning text-warning" };
-  return { label: "Poor", color: "bg-danger text-danger" };
+  if (score >= 80) return { label: "Excellent", color: "bg-success/10 text-success" };
+  if (score >= 70) return { label: "Good", color: "bg-success/10 text-success" };
+  if (score >= 60) return { label: "Fair", color: "bg-warning/10 text-warning" };
+  return { label: "Poor", color: "bg-danger/10 text-danger" };
 };
 
 const formatDate = (dateString: string) => {
@@ -207,7 +207,7 @@ export default function TransactionHistorySection() {
                       </TableCell>
                       <TableCell className="px-6 py-4 whitespace-nowrap">
                         <div className="flex justify-center">
-                          <div className={`flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-opacity-10 ${color}`}>
+                          <div className={`flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${color}`}>
                             <Leaf className="h-3 w-3 mr-1" />
                             {label}
                           </div>

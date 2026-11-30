@@ -84,15 +84,16 @@ export default function EcoSearch() {
             <div className="flex items-center justify-between">
               <CardTitle>{data.product_name}</CardTitle>
               <Badge className={getRatingColor(data.eco_rating)}>
-                Eco Rating: {data.eco_rating}/10
+                Estimated eco rating: {data.eco_rating}/10
               </Badge>
             </div>
             <CardDescription>
-              Price Range: {data.price_range}
+              Estimated price range: {data.price_range}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <p>{data.description}</p>
+            <p className="mt-3 text-sm text-muted-foreground">AI-generated suggestion; verify environmental claims and prices independently.</p>
           </CardContent>
           <CardFooter className="flex justify-between">
             <p className="text-sm text-muted-foreground">
@@ -105,7 +106,7 @@ export default function EcoSearch() {
                 rel="noopener noreferrer"
                 className="flex items-center gap-2"
               >
-                Buy Now <ExternalLink className="h-4 w-4" />
+                Research product <ExternalLink className="h-4 w-4" />
               </a>
             </Button>
           </CardFooter>

@@ -23,7 +23,7 @@ interface Investment {
   lastUpdated: string;
   esgRating: string;
   description: string;
-  performanceData: number[];
+  performanceData: number[] | null;
 }
 
 interface InvestmentProfile {
@@ -63,7 +63,7 @@ interface GreenInvestment {
   company: string;
   sector: string;
   logoUrl: string | null;
-  performanceHistory: number[];
+  performanceHistory: number[] | null;
 }
 
 export default function Investments() {
@@ -87,7 +87,7 @@ export default function Investments() {
     data: riskAssessment,
     isLoading: isLoadingAssessment,
     error: assessmentError 
-  } = useQuery({
+  } = useQuery<RiskAssessment | null>({
     queryKey: ['/api/risk-assessment'],
     queryFn: async () => {
       try {
@@ -111,7 +111,7 @@ export default function Investments() {
     data: investmentProfile,
     isLoading: isLoadingProfile,
     error: profileError
-  } = useQuery({
+  } = useQuery<InvestmentProfile | null>({
     queryKey: ['/api/investment-profile'],
     queryFn: async () => {
       try {
@@ -135,7 +135,7 @@ export default function Investments() {
     data: investments,
     isLoading: isLoadingInvestments,
     error: investmentsError
-  } = useQuery({
+  } = useQuery<Investment[]>({
     queryKey: ['/api/investments'],
     queryFn: async () => {
       try {
@@ -160,7 +160,7 @@ export default function Investments() {
     data: greenInvestments,
     isLoading: isLoadingGreenInvestments,
     error: greenInvestmentsError
-  } = useQuery({
+  } = useQuery<GreenInvestment[]>({
     queryKey: ['/api/green-investments', selectedRiskLevel || riskAssessment?.recommendedRiskLevel],
     queryFn: async () => {
       const riskLevel = selectedRiskLevel || riskAssessment?.recommendedRiskLevel;
@@ -168,24 +168,6 @@ export default function Investments() {
       
       const response = await fetch(`/api/green-investments?riskLevel=${riskLevel}`);
       if (!response.ok) throw new Error('Failed to fetch investment recommendations');
-      return response.json();
-    },
-    enabled: !!(selectedRiskLevel || riskAssessment?.recommendedRiskLevel),
-  });
-
-  // Fetch AI recommendations using Gemini
-  const {
-    data: aiRecommendations,
-    isLoading: isLoadingAiRecommendations,
-    error: aiRecommendationsError
-  } = useQuery({
-    queryKey: ['/api/investment-news', selectedRiskLevel || riskAssessment?.recommendedRiskLevel],
-    queryFn: async () => {
-      const riskLevel = selectedRiskLevel || riskAssessment?.recommendedRiskLevel;
-      if (!riskLevel) return { investments: [] };
-      
-      const response = await fetch(`/api/investment-news?riskLevel=${riskLevel}`);
-      if (!response.ok) throw new Error('Failed to fetch AI recommendations');
       return response.json();
     },
     enabled: !!(selectedRiskLevel || riskAssessment?.recommendedRiskLevel),
@@ -207,9 +189,7 @@ export default function Investments() {
     queryClient.invalidateQueries({ 
       queryKey: ['/api/green-investments', riskLevel]
     });
-    queryClient.invalidateQueries({ 
-      queryKey: ['/api/investment-news', riskLevel]
-    });
+
   };
 
   // Handle investment creation
@@ -226,13 +206,12 @@ export default function Investments() {
       
       // Create investment
       const amount = investmentAmount || greenInvestment.minInvestment;
-      const response = await apiRequest('POST', '/api/investments', {
+      await apiRequest('POST', '/api/investments', {
         name: greenInvestment.name,
         type: greenInvestment.type,
         amount,
         purchaseValue: amount,
         currentValue: amount,
-        purchaseDate: new Date().toISOString(),
         esgRating: greenInvestment.esgRating,
         description: greenInvestment.description,
         performanceData: greenInvestment.performanceHistory
@@ -242,29 +221,11 @@ export default function Investments() {
       queryClient.invalidateQueries({ queryKey: ['/api/investments'] });
       queryClient.invalidateQueries({ queryKey: ['/api/investment-profile'] });
       
-      // Map green investment to stock symbol (using company name or a predefined mapping)
-      // For simplicity, we'll derive a stock symbol from the investment name
-      const symbolWords = greenInvestment.company || greenInvestment.name;
-      // Extract first letter of each word and convert to uppercase
-      const symbol = symbolWords
-        .split(' ')
-        .map(word => word.charAt(0))
-        .join('')
-        .toUpperCase()
-        .slice(0, 4); // Limit to 4 characters
-      
-      const shares = Math.max(Math.floor(amount / 100), 1); // Convert amount to number of shares (1 share per $100, minimum 1)
-      
-      // Show success message
       toast({
-        title: 'Investment Created!',
-        description: `Successfully invested $${amount} in ${greenInvestment.name}.`,
+        title: 'Simulated investment added',
+        description: `Recorded $${amount} in ${greenInvestment.name} for this demo. No real trade occurred.`,
       });
-      
-      // Open the stock tracker interface in a new window with symbol and shares as URL parameters
-      // The Python server will be running on port 5000
-      window.open(`http://localhost:5000?symbol=${symbol}&shares=${shares}`, '_blank');
-      
+
       // Reset investment amount
       setInvestmentAmount(null);
       
@@ -540,105 +501,11 @@ export default function Investments() {
       )}
 
       {/* Investment Recommendations Section */}
-      <h2 className="text-2xl font-bold mb-4">Recommended Green Investments</h2>
-      <Tabs defaultValue="ai" className="mb-8">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="ai">AI Recommendations</TabsTrigger>
+      <h2 className="text-2xl font-bold mb-4">Illustrative Green Investments (simulation only)</h2>
+      <Tabs defaultValue="green" className="mb-8">
+        <TabsList className="grid w-full grid-cols-1">
           <TabsTrigger value="green">Green Investments</TabsTrigger>
         </TabsList>
-        
-        <TabsContent value="ai" className="space-y-6 mt-6">
-          {isLoadingAiRecommendations ? (
-            <div className="flex items-center justify-center py-8">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            </div>
-          ) : aiRecommendationsError ? (
-            <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
-              <AlertTitle>Error</AlertTitle>
-              <AlertDescription>
-                Failed to load AI investment recommendations. Please try again.
-              </AlertDescription>
-            </Alert>
-          ) : (
-            aiRecommendations?.investments && aiRecommendations.investments.length > 0 ? (
-              <div className="grid grid-cols-1 gap-6">
-                {aiRecommendations.investments.map((rec, index) => (
-                  <Card key={index} className="overflow-hidden">
-                    <CardHeader className="pb-2">
-                      <div className="flex justify-between items-center">
-                        <CardTitle>{rec.name}</CardTitle>
-                        <Badge variant="outline">{rec.riskLevel}</Badge>
-                      </div>
-                      <CardDescription>{rec.sector}</CardDescription>
-                    </CardHeader>
-                    <CardContent className="pb-2">
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div>
-                          <p className="text-sm text-muted-foreground">Price Range</p>
-                          <p className="font-medium">{rec.priceRange}</p>
-                        </div>
-                        <div>
-                          <p className="text-sm text-muted-foreground">Potential Return</p>
-                          <p className="font-medium text-green-600">{rec.returnPercentage}</p>
-                        </div>
-                        <div>
-                          <Button 
-                            className="w-full"
-                            onClick={() => {
-                              // Create a mock green investment from AI recommendation
-                              const mockGreenInvestment: GreenInvestment = {
-                                id: index,
-                                name: rec.name,
-                                type: 'eco_stock',
-                                description: rec.environmentalImpact,
-                                minInvestment: 100,
-                                projectedReturn: parseFloat(rec.returnPercentage.replace('%', '')),
-                                riskLevel: rec.riskLevel.toLowerCase(),
-                                esgRating: 'A',
-                                company: rec.name,
-                                sector: rec.sector,
-                                logoUrl: null,
-                                performanceHistory: [100, 105, 110, 108, 115, 120]
-                              };
-                              handleInvest(mockGreenInvestment);
-                            }}
-                          >
-                            Invest Now
-                          </Button>
-                        </div>
-                      </div>
-                      
-                      <div className="mt-4">
-                        <p className="text-sm text-muted-foreground">Environmental Impact</p>
-                        <p className="mt-1">{rec.environmentalImpact}</p>
-                      </div>
-                      
-                      <div className="mt-4">
-                        <p className="text-sm text-muted-foreground">Recent News</p>
-                        <p className="mt-1">{rec.recentNews}</p>
-                      </div>
-                    </CardContent>
-                    <CardFooter>
-                      <Button 
-                        variant="outline" 
-                        className="w-full"
-                        onClick={() => window.open(`https://www.google.com/search?q=${encodeURIComponent(rec.name)}+stock+esg`, '_blank')}
-                      >
-                        <ArrowRight className="mr-2 h-4 w-4" />
-                        Research More
-                      </Button>
-                    </CardFooter>
-                  </Card>
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-8">
-                <p>No AI recommendations available yet. Please try again later.</p>
-              </div>
-            )
-          )}
-        </TabsContent>
         
         <TabsContent value="green" className="space-y-6 mt-6">
           {isLoadingGreenInvestments ? (

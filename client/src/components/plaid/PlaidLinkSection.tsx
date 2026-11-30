@@ -49,11 +49,11 @@ const PlaidLinkSection: React.FC = () => {
       
       if (accountsResponse.ok) {
         // Fetch transactions
-        const transactionsResponse = await apiRequest('GET', '/api/plaid/transactions');
+        const transactionsResponse = await apiRequest('POST', '/api/plaid/transactions/import');
         
         if (transactionsResponse.ok) {
           const transactionsData = await transactionsResponse.json();
-          setHasTransactions(transactionsData.transactions && transactionsData.transactions.length > 0);
+          setHasTransactions(transactionsData.importedCount > 0);
           
           // Refresh sustainability data and other components
           queryClient.invalidateQueries({ queryKey: ['/api/sustainability-score'] });
@@ -63,12 +63,12 @@ const PlaidLinkSection: React.FC = () => {
           
           toast({
             title: "Transactions Imported",
-            description: `Successfully imported ${transactionsData.transactions.length} transactions from your bank.`,
+            description: `Successfully imported ${transactionsData.importedCount} transactions from the sandbox.`,
           });
         }
       }
     } catch (error: any) {
-      console.error('Error fetching Plaid data:', error);
+      console.error('Error fetching Plaid data');
       setError(error.message || 'Failed to fetch transaction data');
       toast({
         title: "Data Fetch Failed",
@@ -89,6 +89,7 @@ const PlaidLinkSection: React.FC = () => {
       const { link_token } = await response.json();
 
       // Create the Plaid Link handler
+      if (!window.Plaid) throw new Error("Plaid Link is still loading. Try again shortly.");
       const handler = window.Plaid.create({
         token: link_token,
         onSuccess: async (public_token: string) => {
@@ -100,14 +101,14 @@ const PlaidLinkSection: React.FC = () => {
               setIsConnected(true);
               toast({
                 title: "Bank Connected!",
-                description: "Your bank account has been successfully connected.",
+                description: "Your sandbox account has been connected.",
               });
 
               // Now fetch accounts and transactions
               await fetchPlaidData();
             }
           } catch (error: any) {
-            console.error('Error exchanging token:', error);
+            console.error('Error exchanging sandbox token');
             setError(error.message || 'Failed to connect bank account');
             toast({
               title: "Connection Failed",
@@ -121,18 +122,12 @@ const PlaidLinkSection: React.FC = () => {
         onExit: () => {
           setIsConnecting(false);
         },
-        onLoad: () => {
-          // Handler is ready
-        },
-        onEvent: (eventName: string) => {
-          console.log('Plaid event:', eventName);
-        },
       });
 
       // Open the Plaid Link interface
       handler.open();
     } catch (error: any) {
-      console.error('Error creating link token:', error);
+      console.error('Error creating sandbox link token');
       setError(error.message || 'Failed to start bank connection process');
       setIsConnecting(false);
       toast({
@@ -150,10 +145,10 @@ const PlaidLinkSection: React.FC = () => {
           <div>
             <CardTitle className="flex items-center">
               <Building2 className="mr-2 h-5 w-5" />
-              Connect Your Bank Account
+              Connect a Sandbox Account
             </CardTitle>
             <CardDescription>
-              Securely connect your bank account to automatically import transaction data
+              Import synthetic transactions from a Plaid sandbox account. Do not enter real bank credentials.
             </CardDescription>
           </div>
           {isConnected && (

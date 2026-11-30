@@ -43,8 +43,8 @@ export default function CashbackCard({
       queryClient.invalidateQueries({ queryKey: ['/api/cashback-total'] });
       
       toast({
-        title: 'Cashback Redeemed!',
-        description: `$${amount.toFixed(2)} has been added to your account.`,
+        title: 'Demo reward redeemed',
+        description: `$${amount.toFixed(2)} was recorded as a simulated reward. No money was transferred.`,
         variant: 'default',
       });
     } catch (error) {
