@@ -1,24 +1,24 @@
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { Leaf } from "lucide-react";
+import { Leaf, LayoutDashboard, History, LineChart, Compass, Search, CircleDollarSign, TrendingUp, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export default function Sidebar() {
   const [location] = useLocation();
   
-  const { data: user } = useQuery({
+  const { data: user } = useQuery<{ name: string | null; username: string }>({
     queryKey: ['/api/user'],
   });
 
   const navItems = [
-    { path: "/", label: "Dashboard", icon: "ri-dashboard-line" },
-    { path: "/transactions", label: "Transactions", icon: "ri-history-line" },
-    { path: "/insights", label: "Insights", icon: "ri-line-chart-line" },
-    { path: "/recommendations", label: "Recommendations", icon: "ri-compass-3-line" },
-    { path: "/eco-search", label: "Eco Search", icon: "ri-search-line" },
-    { path: "/rewards", label: "Eco Rewards", icon: "ri-money-dollar-circle-line" },
-    { path: "/investments", label: "Investments", icon: "ri-funds-line" },
-    { path: "/settings", label: "Settings", icon: "ri-settings-4-line" },
+    { path: "/", label: "Dashboard", icon: LayoutDashboard },
+    { path: "/transactions", label: "Transactions", icon: History },
+    { path: "/insights", label: "Insights", icon: LineChart },
+    { path: "/recommendations", label: "Recommendations", icon: Compass },
+    { path: "/eco-search", label: "Eco Search", icon: Search },
+    { path: "/rewards", label: "Eco Rewards", icon: CircleDollarSign },
+    { path: "/investments", label: "Investments", icon: TrendingUp },
+    { path: "/settings", label: "Settings", icon: Settings },
   ];
 
   return (
@@ -36,14 +36,15 @@ export default function Sidebar() {
             <li key={item.path}>
               <Link href={item.path}>
                 <a
+                  aria-current={location === item.path ? "page" : undefined}
                   className={cn(
-                    "flex items-center px-4 py-3 rounded-r-lg",
+                    "flex items-center px-4 py-3 rounded-r-lg border-l-4 border-transparent",
                     location === item.path 
-                      ? "text-primary bg-primary bg-opacity-10 border-l-4 border-primary font-medium" 
+                      ? "text-primary bg-primary/10 border-primary font-medium"
                       : "text-neutral-600 hover:bg-neutral-100"
                   )}
                 >
-                  <i className={cn(item.icon, "mr-3 text-lg")}></i>
+                  <item.icon className="mr-3 h-5 w-5 shrink-0" aria-hidden="true" />
                   {item.label}
                 </a>
               </Link>
@@ -60,8 +61,8 @@ export default function Sidebar() {
             className="w-8 h-8 rounded-full mr-3"
           />
           <div>
-            <p className="text-sm font-medium">{user?.name || "Alex Morgan"}</p>
-            <p className="text-xs text-neutral-600">{user?.username || "alex@example.com"}</p>
+            <p className="text-sm font-medium">{user?.name || "Account"}</p>
+            <p className="text-xs text-neutral-600">{user?.username || ""}</p>
           </div>
         </div>
       </div>

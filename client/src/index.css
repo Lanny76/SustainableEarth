@@ -12,6 +12,43 @@
 }
 
 @layer base {
+  /* HSL channels consumed by the Tailwind design tokens. */
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 145 20% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 145 20% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 145 20% 12%;
+    --primary: 122 48% 34%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 135 16% 94%;
+    --secondary-foreground: 145 25% 17%;
+    --muted: 135 12% 95%;
+    --muted-foreground: 145 10% 38%;
+    --accent: 128 25% 92%;
+    --accent-foreground: 145 35% 18%;
+    --destructive: 0 72% 43%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 135 12% 86%;
+    --input: 135 12% 86%;
+    --ring: 122 48% 34%;
+    --radius: 0.5rem;
+    --chart-1: 122 48% 34%;
+    --chart-2: 175 55% 35%;
+    --chart-3: 210 50% 45%;
+    --chart-4: 35 70% 48%;
+    --chart-5: 280 35% 52%;
+    --sidebar-background: 135 15% 97%;
+    --sidebar-foreground: 145 20% 12%;
+    --sidebar-primary: 122 48% 34%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 128 25% 92%;
+    --sidebar-accent-foreground: 145 35% 18%;
+    --sidebar-border: 135 12% 86%;
+    --sidebar-ring: 122 48% 34%;
+  }
+
   * {
     @apply border-border;
   }

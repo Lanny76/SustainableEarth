@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Leaf } from "lucide-react";
+import { Leaf, ShoppingBag, Car } from "lucide-react";
 import { 
   PieChart, 
   Pie, 
@@ -93,8 +93,6 @@ export default function CategoryBreakdownSection() {
     displayAmount: `$${category.amount.toFixed(2)}` // For display purposes
   })) || [];
   
-  // Log data to verify proportions
-  console.log("Category breakdown data:", chartData);
 
   return (
     <div className="bg-white rounded-xl shadow-sm p-5 border border-neutral-200 h-full">
@@ -181,11 +179,11 @@ export default function CategoryBreakdownSection() {
             <h3 className="text-sm font-medium text-neutral-700 mb-2">Areas to Improve</h3>
             <div className="bg-neutral-100 p-3 rounded-lg text-sm">
               <div className="flex items-start mb-2">
-                <i className="ri-shopping-bag-line text-danger mt-0.5 mr-2"></i>
+                <ShoppingBag className="h-4 w-4 shrink-0 text-danger mt-0.5 mr-2" aria-hidden="true" />
                 <p>Consider sustainable clothing brands to improve your shopping eco-score</p>
               </div>
               <div className="flex items-start">
-                <i className="ri-car-line text-warning mt-0.5 mr-2"></i>
+                <Car className="h-4 w-4 shrink-0 text-warning mt-0.5 mr-2" aria-hidden="true" />
                 <p>Try carpooling or public transport to lower your transportation footprint</p>
               </div>
             </div>

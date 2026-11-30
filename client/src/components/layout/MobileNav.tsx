@@ -1,3 +1,4 @@
+import { LayoutDashboard, History, LineChart, CircleDollarSign, TrendingUp } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 
@@ -5,11 +6,11 @@ export default function MobileNav() {
   const [location] = useLocation();
   
   const navItems = [
-    { path: "/", label: "Dashboard", icon: "ri-dashboard-line" },
-    { path: "/transactions", label: "Transactions", icon: "ri-history-line" },
-    { path: "/insights", label: "Insights", icon: "ri-line-chart-line" },
-    { path: "/rewards", label: "Rewards", icon: "ri-money-dollar-circle-line" },
-    { path: "/investments", label: "Invest", icon: "ri-funds-line" },
+    { path: "/", label: "Dashboard", icon: LayoutDashboard },
+    { path: "/transactions", label: "Transactions", icon: History },
+    { path: "/insights", label: "Insights", icon: LineChart },
+    { path: "/rewards", label: "Rewards", icon: CircleDollarSign },
+    { path: "/investments", label: "Invest", icon: TrendingUp },
   ];
 
   return (
@@ -17,11 +18,11 @@ export default function MobileNav() {
       <div className="flex justify-around">
         {navItems.map((item) => (
           <Link key={item.path} href={item.path}>
-            <a className={cn(
+            <a aria-current={location === item.path ? "page" : undefined} className={cn(
               "flex flex-col items-center p-3",
               location === item.path ? "text-primary" : "text-neutral-600"
             )}>
-              <i className={cn(item.icon, "text-xl")}></i>
+              <item.icon className="h-5 w-5" aria-hidden="true" />
               <span className="text-xs mt-1">{item.label}</span>
             </a>
           </Link>

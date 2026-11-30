@@ -151,8 +151,11 @@ export class MemStorage implements IStorage {
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
+    if (Array.from(this.users.values()).some(user => user.username === insertUser.username)) {
+      throw new Error("Username already exists");
+    }
     const id = this.currentUserId++;
-    const user: User = { ...insertUser, id };
+    const user: User = { ...insertUser, id, name: insertUser.name ?? null };
     this.users.set(id, user);
     return user;
   }
@@ -173,7 +176,7 @@ export class MemStorage implements IStorage {
   
   async createTransaction(insertTransaction: InsertTransaction): Promise<Transaction> {
     const id = this.currentTransactionId++;
-    const transaction: Transaction = { ...insertTransaction, id };
+    const transaction: Transaction = { ...insertTransaction, id, userId: insertTransaction.userId ?? null, hasAlternatives: insertTransaction.hasAlternatives ?? false };
     this.transactions.set(id, transaction);
     return transaction;
   }
@@ -227,7 +230,7 @@ export class MemStorage implements IStorage {
   
   async createSustainabilityScore(insertScore: InsertSustainabilityScore): Promise<SustainabilityScore> {
     const id = this.currentScoreId++;
-    const score: SustainabilityScore = { ...insertScore, id };
+    const score: SustainabilityScore = { ...insertScore, id, userId: insertScore.userId ?? null };
     this.sustainabilityScores.set(id, score);
     return score;
   }
@@ -244,7 +247,7 @@ export class MemStorage implements IStorage {
   
   async createCategoryBreakdown(insertBreakdown: InsertCategoryBreakdown): Promise<CategoryBreakdown> {
     const id = this.currentBreakdownId++;
-    const breakdown: CategoryBreakdown = { ...insertBreakdown, id };
+    const breakdown: CategoryBreakdown = { ...insertBreakdown, id, userId: insertBreakdown.userId ?? null };
     this.categoryBreakdowns.set(id, breakdown);
     return breakdown;
   }
@@ -253,6 +256,14 @@ export class MemStorage implements IStorage {
     return Promise.all(insertBreakdowns.map(bd => this.createCategoryBreakdown(bd)));
   }
   
+  // Replace the current category snapshot for this user only.
+  async replaceCategoryBreakdowns(userId: number, breakdowns: InsertCategoryBreakdown[]): Promise<CategoryBreakdown[]> {
+    for (const [id, row] of Array.from(this.categoryBreakdowns.entries())) {
+      if (row.userId === userId) this.categoryBreakdowns.delete(id);
+    }
+    return this.createCategoryBreakdowns(breakdowns.map(row => ({ ...row, userId })));
+  }
+
   // Recommendation methods
   async getRecommendations(userId?: number): Promise<Recommendation[]> {
     if (userId) {
@@ -265,7 +276,7 @@ export class MemStorage implements IStorage {
   
   async createRecommendation(insertRecommendation: InsertRecommendation): Promise<Recommendation> {
     const id = this.currentRecommendationId++;
-    const recommendation: Recommendation = { ...insertRecommendation, id };
+    const recommendation: Recommendation = { ...insertRecommendation, id, userId: insertRecommendation.userId ?? null };
     this.recommendations.set(id, recommendation);
     return recommendation;
   }
@@ -285,7 +296,7 @@ export class MemStorage implements IStorage {
   
   async createCashbackReward(insertReward: InsertCashbackReward): Promise<CashbackReward> {
     const id = this.currentCashbackId++;
-    const reward: CashbackReward = { ...insertReward, id };
+    const reward: CashbackReward = { ...insertReward, id, userId: insertReward.userId ?? null, date: insertReward.date ?? new Date(), redeemed: insertReward.redeemed ?? false, invested: insertReward.invested ?? false };
     this.cashbackRewards.set(id, reward);
     return reward;
   }
@@ -322,7 +333,10 @@ export class MemStorage implements IStorage {
     const id = this.currentInvestmentProfileId++;
     const now = new Date();
     const profile: InvestmentProfile = { 
-      ...insertProfile, 
+      ...insertProfile,
+      userId: insertProfile.userId ?? null,
+      initialInvestment: insertProfile.initialInvestment ?? 0,
+      currentValue: insertProfile.currentValue ?? 0,
       id, 
       createdAt: now, 
       updatedAt: now 
@@ -359,7 +373,11 @@ export class MemStorage implements IStorage {
     const id = this.currentInvestmentId++;
     const now = new Date();
     const investment: Investment = { 
-      ...insertInvestment, 
+      ...insertInvestment,
+      userId: insertInvestment.userId ?? null,
+      profileId: insertInvestment.profileId ?? null,
+      purchaseDate: insertInvestment.purchaseDate ?? now,
+      performanceData: normalizeNumericSeries(insertInvestment.performanceData),
       id, 
       lastUpdated: now 
     };
@@ -407,7 +425,14 @@ export class MemStorage implements IStorage {
   
   async createGreenInvestment(insertInvestment: InsertGreenInvestment): Promise<GreenInvestment> {
     const id = this.currentGreenInvestmentId++;
-    const investment: GreenInvestment = { ...insertInvestment, id };
+    const investment: GreenInvestment = {
+      ...insertInvestment,
+      id,
+      logoUrl: insertInvestment.logoUrl ?? null,
+      performanceHistory: normalizeNumericSeries(
+        insertInvestment.performanceHistory
+      ),
+    };
     this.greenInvestments.set(id, investment);
     return investment;
   }
@@ -423,6 +448,7 @@ export class MemStorage implements IStorage {
     const id = this.currentRiskAssessmentId++;
     const assessment: RiskAssessment = { 
       ...insertAssessment,
+      userId: insertAssessment.userId ?? null,
       id, 
       date: new Date()
     };
@@ -432,3 +458,25 @@ export class MemStorage implements IStorage {
 }
 
 export const storage = new MemStorage();
+
+/**
+ * Validates numeric series loaded from storage.
+ * Invalid or missing series are represented as null.
+ */
+function normalizeNumericSeries(input: unknown): number[] | null {
+  if (!Array.isArray(input)) {
+    return null;
+  }
+
+  const values: number[] = [];
+
+  for (const value of input) {
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+      return null;
+    }
+
+    values.push(value);
+  }
+
+  return values;
+}

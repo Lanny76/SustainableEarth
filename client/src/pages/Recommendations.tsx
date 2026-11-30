@@ -1,3 +1,4 @@
+import { Leaf, Recycle, Car, CreditCard } from "lucide-react";
 import RecommendationsSection from "@/components/recommendations/RecommendationsSection";
 
 export default function Recommendations() {
@@ -18,8 +19,8 @@ export default function Recommendations() {
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="flex space-x-3">
-            <div className="flex-shrink-0 bg-primary bg-opacity-10 p-2 h-10 w-10 flex items-center justify-center rounded-lg">
-              <i className="ri-leaf-line text-xl text-primary"></i>
+            <div className="flex-shrink-0 bg-primary/10 p-2 h-10 w-10 flex items-center justify-center rounded-lg">
+              <Leaf className="h-5 w-5 text-primary" aria-hidden="true" />
             </div>
             <div>
               <h3 className="text-md font-semibold text-neutral-800 mb-1">Shop Local and Seasonal</h3>
@@ -28,8 +29,8 @@ export default function Recommendations() {
           </div>
           
           <div className="flex space-x-3">
-            <div className="flex-shrink-0 bg-secondary bg-opacity-10 p-2 h-10 w-10 flex items-center justify-center rounded-lg">
-              <i className="ri-recycle-line text-xl text-secondary"></i>
+            <div className="flex-shrink-0 bg-secondary p-2 h-10 w-10 flex items-center justify-center rounded-lg">
+              <Recycle className="h-5 w-5 text-secondary-foreground" aria-hidden="true" />
             </div>
             <div>
               <h3 className="text-md font-semibold text-neutral-800 mb-1">Reduce, Reuse, Recycle</h3>
@@ -38,8 +39,8 @@ export default function Recommendations() {
           </div>
           
           <div className="flex space-x-3">
-            <div className="flex-shrink-0 bg-accent bg-opacity-10 p-2 h-10 w-10 flex items-center justify-center rounded-lg">
-              <i className="ri-car-line text-xl text-accent"></i>
+            <div className="flex-shrink-0 bg-accent p-2 h-10 w-10 flex items-center justify-center rounded-lg">
+              <Car className="h-5 w-5 text-accent-foreground" aria-hidden="true" />
             </div>
             <div>
               <h3 className="text-md font-semibold text-neutral-800 mb-1">Sustainable Transportation</h3>
@@ -48,8 +49,8 @@ export default function Recommendations() {
           </div>
           
           <div className="flex space-x-3">
-            <div className="flex-shrink-0 bg-primary-light bg-opacity-10 p-2 h-10 w-10 flex items-center justify-center rounded-lg">
-              <i className="ri-bank-card-line text-xl text-primary-light"></i>
+            <div className="flex-shrink-0 bg-primary/10 p-2 h-10 w-10 flex items-center justify-center rounded-lg">
+              <CreditCard className="h-5 w-5 text-primary-light" aria-hidden="true" />
             </div>
             <div>
               <h3 className="text-md font-semibold text-neutral-800 mb-1">Sustainable Banking</h3>

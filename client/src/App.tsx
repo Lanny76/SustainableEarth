@@ -3,19 +3,21 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import NotFound from "@/pages/not-found";
-import Dashboard from "@/pages/Dashboard";
-import Transactions from "@/pages/Transactions";
-import Insights from "@/pages/Insights";
-import Recommendations from "@/pages/Recommendations";
-import EcoSearch from "@/pages/EcoSearch";
-import Rewards from "@/pages/Rewards";
-import Investments from "@/pages/Investments";
 import AuthPage from "@/pages/auth-page";
 import Sidebar from "@/components/layout/Sidebar";
 import Header from "@/components/layout/Header";
 import MobileNav from "@/components/layout/MobileNav";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
+
+// Load feature pages on demand; chart and investment code need not block login.
+const Dashboard = lazy(() => import("@/pages/Dashboard"));
+const Transactions = lazy(() => import("@/pages/Transactions"));
+const Insights = lazy(() => import("@/pages/Insights"));
+const Recommendations = lazy(() => import("@/pages/Recommendations"));
+const EcoSearch = lazy(() => import("@/pages/EcoSearch"));
+const Rewards = lazy(() => import("@/pages/Rewards"));
+const Investments = lazy(() => import("@/pages/Investments"));
 
 // Define the route config to make it easier to manage
 interface RouteConfig {
@@ -74,8 +76,19 @@ function ProtectedRoute({ component: Component }: { component: React.ComponentTy
   
   return (
     <AuthenticatedLayout>
-      <Component />
+      <Suspense fallback={<PageLoading />}>
+        <Component />
+      </Suspense>
     </AuthenticatedLayout>
+  );
+}
+
+function PageLoading() {
+  return (
+    <div className="flex items-center justify-center p-12" role="status">
+      <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" aria-hidden="true" />
+      <span className="sr-only">Loading page</span>
+    </div>
   );
 }
 
